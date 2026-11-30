@@ -1,0 +1,234 @@
+.my-account .my-account-layout {
+  display: grid;
+  gap: var(--space-lg, 32px);
+}
+
+.my-account .my-account-heading {
+  margin: 0;
+  color: var(--color-dark, #101828);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.my-account-overview,
+.my-account-profile,
+.my-account-orders {
+  min-width: 0;
+  border: 1px solid var(--color-border, #eaecf0);
+  border-radius: var(--radius-md, 12px);
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--color-surface, #fff);
+  box-shadow: var(--shadow-card, 0 2px 12px rgb(16 24 40 / 8%));
+}
+
+.my-account .my-account-overview h2,
+.my-account .my-account-profile h2,
+.my-account .my-account-orders h2 {
+  margin: 0 0 var(--space-sm, 16px);
+  color: var(--color-dark, #101828);
+  font-size: 1.35rem;
+}
+
+.my-account .my-account-welcome {
+  margin: 0 0 var(--space-md, 24px);
+  color: var(--color-text, #344054);
+}
+
+.my-account .my-account-local-note {
+  margin: 0 0 var(--space-md, 24px);
+  color: var(--color-muted, #667085);
+  font-size: 0.875rem;
+}
+
+.my-account .my-account-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-sm, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-account .my-account-stat {
+  display: grid;
+  gap: var(--space-xs, 8px);
+  min-width: 0;
+  border-radius: var(--radius-sm, 6px);
+  padding: var(--space-sm, 16px);
+  background: var(--color-background-secondary, #f8fafc);
+}
+
+.my-account .my-account-stat-label {
+  color: var(--color-muted, #667085);
+  font-size: 0.875rem;
+}
+
+.my-account .my-account-stat-value {
+  color: var(--color-dark, #101828);
+  font-size: 1.25rem;
+}
+
+.my-account .my-account-profile-list {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.4fr) minmax(0, 1fr);
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.my-account .my-account-profile-list dt {
+  color: var(--color-muted, #667085);
+}
+
+.my-account .my-account-profile-list dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--color-dark, #101828);
+  overflow-wrap: anywhere;
+}
+
+.my-account .my-account-order-list {
+  display: grid;
+  gap: var(--space-sm, 16px);
+}
+
+.my-account .my-account-order {
+  min-width: 0;
+  border: 1px solid var(--color-border, #eaecf0);
+  border-radius: var(--radius-sm, 6px);
+  padding: var(--space-md, 24px);
+}
+
+.my-account .my-account-order-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs, 8px);
+}
+
+.my-account .my-account-order-title {
+  margin: 0;
+  color: var(--color-dark, #101828);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.my-account .my-account-order-status {
+  border-radius: var(--radius-pill, 999px);
+  padding: 4px 10px;
+  background: var(--color-info-background, #eff8ff);
+  color: var(--color-primary, #155eef);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.my-account .my-account-order-date {
+  margin: var(--space-xs, 8px) 0 var(--space-sm, 16px);
+  color: var(--color-muted, #667085);
+  font-size: 0.875rem;
+}
+
+.my-account .my-account-order-items {
+  display: grid;
+  gap: var(--space-xs, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-account .my-account-order-items li,
+.my-account .my-account-order-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs, 8px);
+}
+
+.my-account .my-account-order-details {
+  margin-top: var(--space-sm, 16px);
+  border-top: 1px solid var(--color-border, #eaecf0);
+  padding-top: var(--space-sm, 16px);
+}
+
+.my-account .my-account-order-details summary {
+  color: var(--color-primary, #155eef);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.my-account .my-account-order-address {
+  display: grid;
+  gap: 4px;
+  margin-top: var(--space-sm, 16px);
+  color: var(--color-text, #344054);
+  font-style: normal;
+}
+
+.my-account .my-account-order-total {
+  margin: var(--space-sm, 16px) 0 0;
+  border-top: 1px solid var(--color-border, #eaecf0);
+  padding-top: var(--space-sm, 16px);
+  color: var(--color-dark, #101828);
+  font-weight: 700;
+}
+
+.my-account .my-account-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-sm, 16px);
+  color: var(--color-muted, #667085);
+}
+
+.my-account .my-account-shop-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: var(--button-radius, 6px);
+  padding: 0 16px;
+  background: #005cbf;
+  color: var(--color-white, #fff);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.my-account .my-account-shop-link:hover {
+  background: #004b9b;
+  color: var(--color-white, #fff);
+}
+
+.my-account .my-account-message {
+  border-radius: var(--radius-sm, 6px);
+  padding: var(--space-sm, 16px);
+  background: var(--color-danger-background, #fef3f2);
+  color: var(--color-danger, #b42318);
+}
+
+.my-account :is(a, summary):focus-visible {
+  outline: 3px solid var(--button-focus-ring, #84adff);
+  outline-offset: 3px;
+}
+
+@media (width <= 760px) {
+  .my-account .my-account-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 480px) {
+  .my-account .my-account-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .my-account .my-account-profile-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .my-account .my-account-profile-list dd {
+    margin-bottom: var(--space-xs, 8px);
+  }
+
+  .my-account .my-account-order {
+    padding: var(--space-sm, 16px);
+  }
+}

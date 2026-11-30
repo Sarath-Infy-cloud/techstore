@@ -73,6 +73,63 @@ function buildWidgetAutoBlocks(main) {
   });
 }
 
+function buildCommerceAutoBlocks(main) {
+  main.querySelectorAll('.featured-offers').forEach((block) => {
+    block.classList.replace('featured-offers', 'offers');
+  });
+
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') {
+    const trendingProductsBlock = [...main.querySelectorAll('.product-card')].find((block) => (
+      [...block.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+        .some((heading) => heading.textContent.trim().toLowerCase() === 'trending products')
+    ));
+    if (trendingProductsBlock) {
+      trendingProductsBlock.classList.replace('product-card', 'trending-products');
+    }
+  }
+
+  const cartConfigBlock = [...main.querySelectorAll('.columns')].find((block) => {
+    const labels = [...block.children].map((row) => (
+      row.firstElementChild?.textContent.trim().toLowerCase()
+    ));
+    return labels.includes('data source')
+      && labels.includes('cart items heading')
+      && labels.includes('order summary heading')
+      && labels.includes('checkout button');
+  });
+  if (cartConfigBlock) cartConfigBlock.classList.replace('columns', 'cart');
+
+  const checkoutBlock = main.querySelector('.check-out');
+  if (checkoutBlock) {
+    ['shipping-method', 'payment', 'review-and-place-order'].forEach((className) => {
+      main.querySelectorAll(`.${className}`).forEach((stage) => {
+        if (!checkoutBlock.contains(stage)) checkoutBlock.append(stage);
+      });
+    });
+  }
+
+  const productConfigBlock = [...main.querySelectorAll('.columns')].find((block) => {
+    const labels = [...block.children].map((row) => (
+      row.firstElementChild?.textContent.trim().toLowerCase()
+    ));
+    return labels.includes('data source')
+      && labels.includes('products per page')
+      && labels.includes('filter heading');
+  });
+  if (productConfigBlock) productConfigBlock.classList.replace('columns', 'product-list');
+
+  const hasPageContent = main.textContent.trim() || main.querySelector('img, picture, a, .block');
+  if (path === '/product' && !hasPageContent && !main.querySelector('.product-details')) {
+    let section = main.firstElementChild;
+    if (!section) {
+      section = document.createElement('div');
+      main.append(section);
+    }
+    section.append(buildBlock('product-details', ''));
+  }
+}
+
 /**
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
@@ -96,6 +153,7 @@ function buildAutoBlocks(main) {
         });
       });
     }
+    buildCommerceAutoBlocks(main);
     buildWidgetAutoBlocks(main);
   } catch (error) {
     // eslint-disable-next-line no-console
@@ -140,6 +198,81 @@ function decorateButtons(main) {
       em.replaceWith(a);
     }
   });
+}
+
+function updatePageMetadata(main) {
+  const { pathname, search, origin } = window.location;
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const headings = [...main.querySelectorAll('h1')];
+  const heading = headings[0]?.textContent.trim();
+  const descriptions = {
+    '/': 'Discover laptops, smartphones, audio and accessories at TechStore. Shop trusted technology, exclusive deals and fast delivery.',
+    '/products': 'Explore laptops, smartphones, audio and accessories at TechStore. Compare features and find your next device.',
+    '/offers': 'Save on laptops, smartphones, audio and accessories with the latest TechStore offers.',
+    '/cart': 'Review items, adjust quantities and see your order total in your TechStore shopping cart.',
+    '/my-account': 'Review your profile and recent TechStore orders.',
+    '/check-out': 'Enter delivery details and review your TechStore order.',
+  };
+  const placeholderTitles = ['columns', 'product details'];
+
+  headings.slice(1).forEach((original) => {
+    const headingElement = document.createElement('h2');
+    [...original.attributes].forEach(({ name, value }) => {
+      headingElement.setAttribute(name, value);
+    });
+    while (original.firstChild) headingElement.append(original.firstChild);
+    original.replaceWith(headingElement);
+  });
+
+  if (path === '/product' && heading) {
+    document.title = `${heading} | TechStore`;
+  } else if (path === '/cart') {
+    document.title = 'Shopping Cart | TechStore';
+  } else if (path === '/my-account') {
+    document.title = 'My Account | TechStore';
+  } else if (path === '/check-out') {
+    document.title = 'Checkout | TechStore';
+  } else if (!document.title.trim()
+    || placeholderTitles.includes(document.title.trim().toLowerCase())) {
+    document.title = {
+      '/': 'Upgrade Your Tech Life | TechStore',
+      '/products': 'Shop Technology | TechStore',
+      '/offers': 'Tech Deals & Offers | TechStore',
+    }[path] || (heading ? `${heading} | TechStore` : 'TechStore');
+  }
+
+  const descriptionMeta = document.head.querySelector('meta[name="description"]')
+    || document.head.appendChild(document.createElement('meta'));
+  descriptionMeta.name = 'description';
+  if (!descriptionMeta.content.trim()) {
+    if (path === '/product' && heading) {
+      const productDescription = main.querySelector(
+        '.product-details-panel[aria-labelledby="product-details-tab-description"] p',
+      )?.textContent.trim();
+      const description = productDescription
+        ? `${heading}. ${productDescription} Shop at TechStore.`
+        : `Explore ${heading} at TechStore. Compare features, check availability and shop online.`;
+      const cutoff = description.lastIndexOf(' ', 157);
+      descriptionMeta.content = description.length > 160
+        ? `${description.slice(0, cutoff > 0 ? cutoff : 157).trimEnd()}...`
+        : description;
+    } else {
+      descriptionMeta.content = descriptions[path] || (
+        heading ? `Explore ${heading} at TechStore. Shop technology, compare products and find current offers.` : ''
+      );
+    }
+  }
+
+  if (path === '/product') {
+    const canonical = document.head.querySelector('link[rel="canonical"]');
+    const productId = new URLSearchParams(search).get('id');
+    if (canonical && productId) {
+      const canonicalUrl = new URL(canonical.href || `${origin}${path}`);
+      canonicalUrl.search = '';
+      canonicalUrl.searchParams.set('id', productId);
+      canonical.href = canonicalUrl.href;
+    }
+  }
 }
 
 /**
@@ -188,6 +321,7 @@ async function loadLazy(doc) {
 
   const main = doc.querySelector('main');
   await loadSections(main);
+  if (main) updatePageMetadata(main);
 
   const { hash } = window.location;
   const element = hash ? doc.getElementById(hash.substring(1)) : false;
