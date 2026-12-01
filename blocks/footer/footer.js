@@ -1,4 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
+import createResponsivePicture from '../../scripts/optimized-image.js';
 import { loadFragment } from '../fragment/fragment.js';
 
 const columns = [
@@ -41,7 +42,23 @@ function createFooterColumns() {
 
 function markBrandLine(content) {
   const logo = content.querySelector('picture, img');
+  const image = logo?.matches('img') ? logo : logo?.querySelector('img');
   const brandLine = logo?.closest('p');
+  if (logo && image) {
+    const responsiveLogo = createResponsivePicture(
+      image.getAttribute('src') || image.src,
+      image.alt,
+      {
+        widths: [32, 48, 64],
+        sizes: '32px',
+        width: 64,
+        height: 64,
+      },
+    );
+    responsiveLogo.className = logo.className;
+    image.classList.forEach((className) => responsiveLogo.querySelector('img').classList.add(className));
+    logo.replaceWith(responsiveLogo);
+  }
   if (brandLine) brandLine.classList.add('footer-brand-line');
 }
 

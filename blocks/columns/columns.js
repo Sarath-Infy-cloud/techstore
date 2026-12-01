@@ -1,4 +1,9 @@
-import { addToCart, formatPrice, getProducts } from '../../scripts/product-data.js';
+import { addToCart } from '../../scripts/product-data.js';
+import {
+  formatProductPrice,
+  getAllProducts,
+  getProductByPath,
+} from '../../scripts/product-service.js';
 import createResponsivePicture from '../../scripts/optimized-image.js';
 
 function decorateFeatureColumns(block) {
@@ -130,7 +135,7 @@ function createTrendingCard(product) {
   card.className = 'columns-trending-card';
   card.setAttribute('role', 'listitem');
 
-  const productUrl = `/product?id=${encodeURIComponent(product.id)}`;
+  const productUrl = product.path;
   const imageWrapper = document.createElement('div');
   imageWrapper.className = 'columns-trending-image-wrapper';
   const imageLink = document.createElement('a');
@@ -153,24 +158,20 @@ function createTrendingCard(product) {
   name.textContent = product.name;
   const price = document.createElement('p');
   price.className = 'columns-trending-price';
-  price.append(document.createTextNode(formatPrice(product.discountedPrice)));
-  if (product.originalPrice > product.discountedPrice) {
-    const originalPrice = document.createElement('del');
-    originalPrice.className = 'columns-trending-original-price';
-    originalPrice.textContent = formatPrice(product.originalPrice);
-    price.append(' ', originalPrice);
-  }
-  const rating = document.createElement('p');
-  rating.className = 'columns-trending-rating';
-  rating.textContent = `★ ${product.rating.toFixed(1)} / 5`;
-  rating.setAttribute('aria-label', `Rated ${product.rating.toFixed(1)} out of 5`);
+  price.textContent = product.price === null || !product.currency
+    ? 'Price unavailable'
+    : formatProductPrice(product.price, product.currency);
+  const brand = document.createElement('p');
+  brand.className = 'columns-trending-brand';
+  brand.textContent = product.brand || 'Brand unavailable';
   const addButton = document.createElement('button');
   addButton.className = 'columns-trending-add';
   addButton.type = 'button';
   addButton.dataset.productId = product.id;
   addButton.textContent = 'Add to Cart';
+  addButton.disabled = product.price === null || !product.currency;
 
-  card.append(imageWrapper, name, price, rating, addButton);
+  card.append(imageWrapper, name, brand, price, addButton);
   return card;
 }
 
@@ -182,8 +183,7 @@ async function decorateTrendingColumns(block) {
   const isTrendingGrid = cards.length === 4 && cards.every((card) => (
     card.querySelector('picture img, img')
     && card.querySelector('a[href]')
-    && /₹|Rs\.?\s*\d/i.test(card.textContent)
-    && /[⭐★☆]\s*\d/.test(card.textContent)
+    && /[$€£₹]|Rs\.?\s*\d/i.test(card.textContent)
   ));
   if (!isTrendingGrid) return;
 
@@ -199,7 +199,13 @@ async function decorateTrendingColumns(block) {
 
   let products;
   try {
-    products = await getProducts();
+    const candidates = (await getAllProducts())
+      .sort((first, second) => (
+        second.lastModified - first.lastModified || first.name.localeCompare(second.name)
+      ))
+      .slice(0, 4);
+    products = (await Promise.all(candidates.map((product) => getProductByPath(product.path))))
+      .filter(Boolean);
   } catch (error) {
     status.textContent = error.message || 'Featured products could not be loaded.';
     status.hidden = false;
@@ -208,11 +214,8 @@ async function decorateTrendingColumns(block) {
     return;
   }
 
-  const featuredProducts = [...products]
-    .sort((a, b) => b.rating - a.rating)
-    .slice(0, 4);
-  rows[1].replaceChildren(...featuredProducts.map(createTrendingCard));
-  if (!featuredProducts.length) {
+  rows[1].replaceChildren(...products.map(createTrendingCard));
+  if (!products.length) {
     status.textContent = 'No featured products are available.';
     status.hidden = false;
     status.setAttribute('role', 'status');
@@ -221,7 +224,7 @@ async function decorateTrendingColumns(block) {
   block.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-product-id]');
     if (!button || !block.contains(button)) return;
-    const product = featuredProducts.find((item) => item.id === button.dataset.productId);
+    const product = products.find((item) => item.id === button.dataset.productId);
     if (!product) return;
     try {
       addToCart(product);

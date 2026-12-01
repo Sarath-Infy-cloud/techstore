@@ -1,3 +1,5 @@
+import createResponsivePicture from '../../scripts/optimized-image.js';
+
 export default function decorate(block) {
   const rows = [...block.children];
   const columns = rows.length === 1 && rows[0].children.length === 4
@@ -12,7 +14,30 @@ export default function decorate(block) {
     while (column.firstChild) item.append(column.firstChild);
 
     const icon = item.querySelector('.icon, picture, svg, img');
-    if (icon) icon.classList.add('features-icon');
+    if (icon) {
+      const sourcePicture = icon.matches('picture') ? icon : icon.closest('picture');
+      const sourceImage = sourcePicture?.querySelector('img')
+        || (icon.matches('img') ? icon : null);
+      if (sourceImage) {
+        const picture = createResponsivePicture(
+          sourceImage.getAttribute('src') || sourceImage.src,
+          sourceImage.alt,
+          {
+            widths: [32, 48, 64],
+            sizes: '24px',
+            width: 64,
+            height: 64,
+          },
+        );
+        picture.className = sourcePicture?.className || sourceImage.className;
+        sourceImage.classList.forEach((className) => picture.querySelector('img').classList.add(className));
+        if (sourcePicture) sourcePicture.replaceWith(picture);
+        else sourceImage.replaceWith(picture);
+        picture.classList.add('features-icon');
+      } else {
+        icon.classList.add('features-icon');
+      }
+    }
 
     item.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
       heading.classList.add('features-title');

@@ -76,7 +76,11 @@ function createOrderCard(order) {
     const quantity = Number(item.quantity) || 0;
     const unitPrice = Number(item.unitPrice) || 0;
     const row = createElement('li', '', `${name} x ${quantity}`);
-    row.append(createElement('strong', '', formatPrice(unitPrice * quantity)));
+    row.append(createElement(
+      'strong',
+      '',
+      formatPrice(unitPrice * quantity, item.currency || order.currency),
+    ));
     items.append(row);
   });
 
@@ -101,7 +105,7 @@ function createOrderCard(order) {
   const total = createElement('p', 'my-account-order-total');
   total.append(
     createElement('span', '', 'Order total'),
-    createElement('strong', '', formatPrice(Number(order.total) || 0)),
+    createElement('strong', '', formatPrice(Number(order.total) || 0, order.currency)),
   );
   article.append(header, placed, items, details, total);
   return article;

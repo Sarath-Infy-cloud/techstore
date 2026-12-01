@@ -5,11 +5,10 @@ import {
   formatPrice,
   getCart,
   getCustomerProfile,
-  getDataSource,
-  getProducts,
   saveCustomerProfile,
   saveOrder,
 } from '../../scripts/product-data.js';
+import { getProductByPath } from '../../scripts/product-service.js';
 
 function createElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -81,10 +80,6 @@ function formatAddress(address) {
 }
 
 export default async function decorate(block) {
-  const params = new URLSearchParams(window.location.search);
-  const source = getDataSource({
-    'data source': params.get('dataSource') || '/data/products.json',
-  });
   const freeShippingThreshold = getQueryAmount(
     'freeShippingThreshold',
     DEFAULT_FREE_SHIPPING_THRESHOLD,
@@ -368,15 +363,34 @@ export default async function decorate(block) {
         return { item, product };
       });
 
-      const subtotal = activeItems.reduce((total, { item, product }) => (
-        total + (product.discountedPrice || product.originalPrice) * item.quantity
-      ), 0);
-      const shipping = subtotal >= freeShippingThreshold ? 0 : shippingFee;
-      const shippingLabel = shipping === 0 ? 'Free' : formatPrice(shipping);
+      const currencies = new Set(
+        activeItems.map(({ product }) => product.currency).filter(Boolean),
+      );
+      const hasUnavailablePricing = activeItems.some(({ product }) => (
+        product.price === null || !product.currency
+      ));
+      const hasConsistentPricing = !hasUnavailablePricing && currencies.size === 1;
+      const currency = hasConsistentPricing ? [...currencies][0] : '';
+      const subtotal = hasConsistentPricing
+        ? activeItems.reduce((total, { item, product }) => (
+          total + product.price * item.quantity
+        ), 0)
+        : null;
+      let shipping = null;
+      if (subtotal !== null) {
+        shipping = subtotal >= freeShippingThreshold ? 0 : shippingFee;
+      }
+      let shippingLabel = 'Unavailable';
+      if (shipping === 0) shippingLabel = 'Free';
+      else if (shipping !== null) shippingLabel = formatPrice(shipping, currency);
       standardContent.querySelector('.checkout-choice-price').textContent = shippingLabel;
-      subtotalRow.querySelector('strong').textContent = formatPrice(subtotal);
+      subtotalRow.querySelector('strong').textContent = subtotal === null
+        ? 'Unavailable'
+        : formatPrice(subtotal, currency);
       shippingRow.querySelector('strong').textContent = shippingLabel;
-      totalRow.querySelector('strong').textContent = formatPrice(subtotal + shipping);
+      totalRow.querySelector('strong').textContent = subtotal === null
+        ? 'Unavailable'
+        : formatPrice(subtotal + shipping, currency);
       summaryItems.replaceChildren(...activeItems.map(({ item, product }) => {
         const row = createElement('li', 'checkout-summary-item');
         row.append(
@@ -384,7 +398,9 @@ export default async function decorate(block) {
           createElement(
             'strong',
             '',
-            formatPrice((product.discountedPrice || product.originalPrice) * item.quantity),
+            product.price === null || !product.currency
+              ? 'Price unavailable'
+              : formatPrice(product.price * item.quantity, product.currency),
           ),
         );
         return row;
@@ -397,14 +413,20 @@ export default async function decorate(block) {
       const unavailable = activeItems.find(({ item, product }) => (
         product.stock !== null && product.stock < item.quantity
       ));
-      canPlaceOrder = !unavailable;
-      cartIssue = unavailable
-        ? `There is not enough stock for ${unavailable.product.name}. Update your cart to continue.`
-        : '';
+      canPlaceOrder = hasConsistentPricing && !unavailable;
+      if (hasUnavailablePricing) {
+        cartIssue = 'Product price or currency is missing from the index. Update metadata and reindex before checkout.';
+      } else if (currencies.size > 1) {
+        cartIssue = 'Products in different currencies cannot be checked out together.';
+      } else if (unavailable) {
+        cartIssue = `There is not enough stock for ${unavailable.product.name}. Update your cart to continue.`;
+      } else {
+        cartIssue = '';
+      }
       showMessage(cartIssue);
       layout.hidden = false;
       emptyState.hidden = true;
-      nextButton.disabled = false;
+      nextButton.disabled = !canPlaceOrder;
       placeOrderButton.disabled = !canPlaceOrder;
       updateReview();
     } catch (error) {
@@ -434,6 +456,10 @@ export default async function decorate(block) {
   };
 
   const placeOrder = async () => {
+    if (!canPlaceOrder) {
+      showMessage(cartIssue || 'Product pricing is unavailable for this order.');
+      return;
+    }
     const invalid = [...form.querySelectorAll('input[required]')]
       .find((input) => !input.checkValidity());
     if (invalid) {
@@ -475,14 +501,15 @@ export default async function decorate(block) {
       country: 'India',
     };
     const subtotal = activeItems.reduce((total, { item, product }) => (
-      total + (product.discountedPrice || product.originalPrice) * item.quantity
+      total + product.price * item.quantity
     ), 0);
     const shipping = subtotal >= freeShippingThreshold ? 0 : shippingFee;
     const orderItems = activeItems.map(({ item, product }) => ({
       id: item.id,
       name: product.name,
       quantity: item.quantity,
-      unitPrice: product.discountedPrice || product.originalPrice,
+      unitPrice: product.price,
+      currency: product.currency,
     }));
 
     placeOrderButton.disabled = true;
@@ -507,6 +534,7 @@ export default async function decorate(block) {
         paymentMethod: 'Cash on delivery (demo)',
         status: 'Processing',
         items: orderItems,
+        currency: activeItems[0].product.currency,
         subtotal,
         shipping,
         total: subtotal + shipping,
@@ -526,7 +554,11 @@ export default async function decorate(block) {
         '',
         `Order ${order.id} is saved in this browser. No payment was processed.${cartClearError}`,
       );
-      const orderTotal = createElement('p', 'checkout-success-total', `Order total: ${formatPrice(order.total)}`);
+      const orderTotal = createElement(
+        'p',
+        'checkout-success-total',
+        `Order total: ${formatPrice(order.total, order.currency)}`,
+      );
       const accountLink = createElement('a', 'checkout-success-link', 'View My Account');
       accountLink.href = '/my-account';
       const shopLink = createElement('a', 'checkout-success-link checkout-success-secondary', 'Continue shopping');
@@ -572,7 +604,11 @@ export default async function decorate(block) {
   }
 
   try {
-    products = await getProducts(source);
+    const cartItems = getCart();
+    const resolvedProducts = await Promise.all(cartItems.map((item) => getProductByPath(item.id)));
+    products = cartItems.map((item, index) => (
+      resolvedProducts[index] || { ...item.product, id: item.id }
+    ));
     refreshCart();
   } catch (error) {
     layout.hidden = true;

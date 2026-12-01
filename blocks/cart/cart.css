@@ -224,6 +224,15 @@
   transform: translateY(-1px);
 }
 
+.cart .cart-checkout:disabled {
+  border-color: var(--color-border, #eaecf0);
+  background: var(--color-background-secondary);
+  background-image: none;
+  color: var(--color-muted, #667085);
+  cursor: not-allowed;
+  transform: none;
+}
+
 .cart .cart-empty {
   border: 1px dashed var(--color-border, #eaecf0);
   border-radius: var(--radius-md, 12px);

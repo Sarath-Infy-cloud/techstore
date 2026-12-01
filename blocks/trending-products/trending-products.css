@@ -113,26 +113,11 @@
   margin-top: auto;
 }
 
-.trending-products .trending-products-rating,
 .trending-products .trending-products-price {
   margin: 0;
-  font-size: var(--font-size-small, 0.875rem);
-}
-
-.trending-products .trending-products-rating {
-  color: var(--color-warning, #ffd166);
-  font-weight: 700;
-}
-
-.trending-products .trending-products-price {
   color: var(--color-dark, #f3f8ff);
+  font-size: var(--font-size-small, 0.875rem);
   font-weight: 700;
-}
-
-.trending-products .trending-products-original-price {
-  color: var(--color-muted, #91a8c7);
-  font-size: var(--font-size-caption, 0.75rem);
-  font-weight: 400;
 }
 
 .trending-products .trending-products-add {
@@ -153,6 +138,13 @@
 .trending-products .trending-products-add:hover {
   border-color: var(--color-primary-action-hover, #004b9b);
   background: var(--color-primary-action-hover, #004b9b);
+}
+
+.trending-products .trending-products-add:disabled {
+  border-color: var(--color-border, #203b60);
+  background: var(--color-surface-raised, #102442);
+  color: var(--color-muted, #91a8c7);
+  cursor: not-allowed;
 }
 
 .trending-products :is(a, button):focus-visible {

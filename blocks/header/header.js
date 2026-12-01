@@ -1,4 +1,5 @@
 import { getMetadata } from '../../scripts/aem.js';
+import createResponsivePicture from '../../scripts/optimized-image.js';
 import { getCartCount } from '../../scripts/product-data.js';
 import { loadFragment } from '../fragment/fragment.js';
 
@@ -30,7 +31,23 @@ function decorateBrand(brand) {
 
   const brandLink = brand.querySelector('a[href]');
   const image = brand.querySelector('img');
-  const logo = image ? image.closest('picture') || image : null;
+  let logo = image ? image.closest('picture') || image : null;
+  if (image && logo) {
+    const responsiveLogo = createResponsivePicture(
+      image.getAttribute('src') || image.src,
+      image.alt,
+      {
+        widths: [32, 48, 64],
+        sizes: '36px',
+        width: 64,
+        height: 64,
+      },
+    );
+    responsiveLogo.className = logo.className;
+    image.classList.forEach((className) => responsiveLogo.querySelector('img').classList.add(className));
+    logo.replaceWith(responsiveLogo);
+    logo = responsiveLogo;
+  }
 
   if (brandLink) {
     brand.querySelectorAll('img').forEach((otherImage) => {
@@ -169,9 +186,11 @@ function markCurrentPage(nav) {
     const target = new URL(link.href, window.location);
     const linkPath = target.pathname.replace(/\/+$/, '') || '/';
     let isCurrent = linkPath === currentPath;
-    if (linkPath === '/products' && (currentPath === '/products' || currentPath === '/product')) {
+    if (linkPath === '/products'
+      && (currentPath === '/products' || currentPath === '/product'
+        || currentPath.startsWith('/products/'))) {
       const linkCategory = target.searchParams.get('category')?.toLowerCase();
-      if (currentPath === '/product') {
+      if (currentPath === '/product' || currentPath.startsWith('/products/')) {
         isCurrent = !linkCategory;
       } else if (linkCategory) {
         isCurrent = linkCategory === currentCategory;

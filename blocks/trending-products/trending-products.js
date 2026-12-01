@@ -1,10 +1,9 @@
+import { addToCart } from '../../scripts/product-data.js';
 import {
-  addToCart,
-  formatPrice,
-  getDataSource,
-  getProducts,
-  readBlockConfig,
-} from '../../scripts/product-data.js';
+  formatProductPrice,
+  getAllProducts,
+  getProductByPath,
+} from '../../scripts/product-service.js';
 import createResponsivePicture from '../../scripts/optimized-image.js';
 
 const PRODUCT_LIMIT = 5;
@@ -20,7 +19,7 @@ function createProductCard(product) {
   const item = createElement('li', 'trending-products-item');
   const card = createElement('article', 'trending-products-card');
   const productLink = createElement('a', 'trending-products-link');
-  productLink.href = `/product?id=${encodeURIComponent(product.id)}`;
+  productLink.href = product.path;
 
   if (product.image) {
     const media = createElement('div', 'trending-products-media');
@@ -40,27 +39,17 @@ function createProductCard(product) {
   productLink.append(name);
 
   const details = createElement('div', 'trending-products-details');
-  const rating = createElement('p', 'trending-products-rating');
-  const star = createElement('span', '', '★');
-  star.setAttribute('aria-hidden', 'true');
-  rating.append(star, document.createTextNode(` ${product.rating.toFixed(1)} out of 5`));
-
   const price = createElement('p', 'trending-products-price');
-  price.append(document.createTextNode(formatPrice(product.discountedPrice)));
-  if (product.originalPrice > product.discountedPrice) {
-    const originalPrice = createElement(
-      'del',
-      'trending-products-original-price',
-      formatPrice(product.originalPrice),
-    );
-    price.append(document.createTextNode(' '), originalPrice);
-  }
+  price.textContent = product.price === null || !product.currency
+    ? 'Price unavailable'
+    : formatProductPrice(product.price, product.currency);
 
   const addButton = createElement('button', 'trending-products-add', 'Add to Cart');
   addButton.type = 'button';
   addButton.dataset.productId = product.id;
-  addButton.setAttribute('aria-label', `Add ${product.name} to cart`);
-  details.append(rating, price, addButton);
+  addButton.setAttribute('aria-label', `Add to Cart: ${product.name}`);
+  addButton.disabled = product.price === null || !product.currency;
+  details.append(price, addButton);
   card.append(productLink, details);
   item.append(card);
   return item;
@@ -73,8 +62,6 @@ function updateStatus(status, message, isError = false) {
 }
 
 export default async function decorate(block) {
-  const config = readBlockConfig(block);
-  const source = getDataSource(config);
   const authoredHeading = block.querySelector('h1, h2, h3, h4, h5, h6');
   const headingText = authoredHeading?.textContent.trim() || 'Trending Products';
 
@@ -87,8 +74,8 @@ export default async function decorate(block) {
   header.append(heading, viewAll);
 
   const list = createElement('ul', 'trending-products-list');
-  list.setAttribute('aria-label', 'Top-rated products');
-  const status = createElement('p', 'trending-products-status', 'Loading top-rated products…');
+  list.setAttribute('aria-label', 'Featured products');
+  const status = createElement('p', 'trending-products-status', 'Loading featured products…');
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   section.append(header, list, status);
@@ -96,30 +83,29 @@ export default async function decorate(block) {
 
   let products;
   try {
-    products = await getProducts(source);
+    const candidates = (await getAllProducts())
+      .sort((first, second) => (
+        second.lastModified - first.lastModified || first.name.localeCompare(second.name)
+      ))
+      .slice(0, PRODUCT_LIMIT);
+    products = (await Promise.all(candidates.map((product) => getProductByPath(product.path))))
+      .filter(Boolean);
   } catch (error) {
     updateStatus(status, error.message || 'Trending products could not be loaded.', true);
     return;
   }
 
-  const trendingProducts = products
-    .filter((product) => product.rating > 0)
-    .sort((first, second) => (
-      second.rating - first.rating || first.name.localeCompare(second.name)
-    ))
-    .slice(0, PRODUCT_LIMIT);
-
-  list.replaceChildren(...trendingProducts.map(createProductCard));
-  if (trendingProducts.length) {
+  list.replaceChildren(...products.map(createProductCard));
+  if (products.length) {
     updateStatus(status, '');
   } else {
-    updateStatus(status, 'No rated products are available.');
+    updateStatus(status, 'No featured products are available.');
   }
 
   block.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-product-id]');
     if (!button || !block.contains(button)) return;
-    const product = trendingProducts.find((item) => item.id === button.dataset.productId);
+    const product = products.find((item) => item.id === button.dataset.productId);
     if (!product) return;
 
     try {

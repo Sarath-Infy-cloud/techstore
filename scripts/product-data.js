@@ -2,9 +2,8 @@ const CART_STORAGE_KEY = 'techstore-cart';
 const WISHLIST_STORAGE_KEY = 'techstore-wishlist';
 const ORDERS_STORAGE_KEY = 'techstore-orders';
 const PROFILE_STORAGE_KEY = 'techstore-profile';
-export const DEFAULT_FREE_SHIPPING_THRESHOLD = 50000;
-export const DEFAULT_SHIPPING_FEE = 499;
-const productCache = new Map();
+export const DEFAULT_FREE_SHIPPING_THRESHOLD = 500;
+export const DEFAULT_SHIPPING_FEE = 4.99;
 
 function firstValue(record, names) {
   const key = Object.keys(record).find((candidate) => names.includes(candidate.toLowerCase()));
@@ -52,15 +51,23 @@ export function normalizeProduct(record) {
   const fields = Object.fromEntries(
     Object.entries(item).map(([key, value]) => [key.toLowerCase(), value]),
   );
-  const id = asText(firstValue(fields, ['product id', 'id', 'productid', 'sku']));
+  const path = asText(firstValue(fields, ['path', 'product path']));
+  const isIndexedProduct = path.startsWith('/products/');
+  const id = asText(firstValue(fields, ['product id', 'id', 'productid', 'sku'])) || path;
   const name = asText(firstValue(fields, ['product name', 'productname', 'name', 'title']));
   const category = asText(firstValue(fields, ['category', 'product category']));
   const originalPrice = asPrice(firstValue(fields, [
     'actual price - mrp (₹)', 'original price', 'originalprice', 'mrp', 'price',
   ]));
-  const discountedPrice = asPrice(firstValue(fields, [
-    'discounted price (₹)', 'discounted price', 'discountedprice', 'sale price', 'saleprice',
-  ])) || originalPrice;
+  const currentPrice = firstValue(fields, [
+    'discounted price (₹)', 'discounted price', 'discountedprice', 'sale price', 'saleprice', 'price',
+  ]);
+  const discountedPrice = currentPrice === '' || currentPrice === null
+    ? originalPrice
+    : asPrice(currentPrice);
+  const rawPrice = Object.prototype.hasOwnProperty.call(fields, 'price')
+    ? fields.price
+    : currentPrice;
   const discountValue = asText(firstValue(fields, ['discount %', 'discount', 'discount percentage']));
   let discount = Number(discountValue.replace(/[^\d.]/g, ''));
   if (!discount && originalPrice > discountedPrice && originalPrice) {
@@ -88,8 +95,13 @@ export function normalizeProduct(record) {
 
   return {
     id,
+    path,
     name,
     category,
+    brand: asText(firstValue(fields, ['brand', 'product brand'])),
+    currency: asText(firstValue(fields, ['currency', 'price currency']))
+      || (isIndexedProduct ? '' : 'INR'),
+    price: rawPrice === '' || rawPrice === null ? null : asPrice(rawPrice),
     rating: Number(asText(firstValue(fields, ['rating (out of 5)', 'rating']))) || 0,
     originalPrice,
     discountedPrice,
@@ -116,40 +128,6 @@ export function readBlockConfig(block, defaults = {}) {
     config[label] = link ? link.getAttribute('href') : valueCell.textContent.trim();
   });
   return config;
-}
-
-export function getDataSource(config = {}) {
-  const source = config['data source'] || config.datasource || '/data/products.json';
-  try {
-    const url = new URL(source, window.location.href);
-    return ['http:', 'https:'].includes(url.protocol) ? url.href : '/data/products.json';
-  } catch (error) {
-    return '/data/products.json';
-  }
-}
-
-export async function getProducts(source = '/data/products.json') {
-  const url = new URL(source, window.location.href).href;
-  if (!productCache.has(url)) {
-    const request = fetch(url).then(async (response) => {
-      if (!response.ok) throw new Error(`Product data request failed (${response.status}).`);
-      const payload = await response.json();
-      const records = Array.isArray(payload) ? payload : payload.data;
-      if (!Array.isArray(records)) throw new Error('Product data response has no product list.');
-      return records.map(normalizeProduct).filter((product) => product.id && product.name);
-    }).catch((error) => {
-      productCache.delete(url);
-      throw error;
-    });
-    productCache.set(url, request);
-  }
-  return productCache.get(url);
-}
-
-export async function getProductById(id, source = '/data/products.json') {
-  if (!id) return null;
-  const products = await getProducts(source);
-  return products.find((product) => product.id === id) || null;
 }
 
 function readStorage(key, fallback) {
@@ -328,10 +306,12 @@ export function isWishlisted(id) {
   return wishlist.includes(id);
 }
 
-export function formatPrice(value) {
+export function formatPrice(value, currency = 'INR') {
+  const code = asText(currency).toUpperCase() || 'INR';
+  if (!/^[A-Z]{3}$/.test(code)) throw new Error('Currency must be a three-letter ISO code.');
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
+    currency: code,
+    maximumFractionDigits: 2,
   }).format(value);
 }

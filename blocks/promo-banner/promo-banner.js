@@ -1,3 +1,5 @@
+import createResponsivePicture from '../../scripts/optimized-image.js';
+
 const headingSelector = 'h1, h2, h3, h4, h5, h6';
 
 export default function decorate(block) {
@@ -9,8 +11,24 @@ export default function decorate(block) {
     while (block.firstChild) content.append(block.firstChild);
   }
 
-  const image = content.querySelector('picture, img');
-  const imageElement = image?.closest('picture') || image;
+  const image = content.querySelector('picture img, img');
+  let imageElement = image?.closest('picture') || image;
+  if (image && imageElement) {
+    const responsivePicture = createResponsivePicture(
+      image.getAttribute('src') || image.src,
+      image.alt,
+      {
+        widths: [320, 480, 640],
+        sizes: '100vw',
+        width: Number(image.getAttribute('width')) || 1536,
+        height: Number(image.getAttribute('height')) || 1024,
+      },
+    );
+    responsivePicture.className = imageElement.className;
+    image.classList.forEach((className) => responsivePicture.querySelector('img').classList.add(className));
+    imageElement.replaceWith(responsivePicture);
+    imageElement = responsivePicture;
+  }
   const linkedImage = imageElement?.closest('a');
   const imageWrapper = document.createElement('div');
   imageWrapper.className = 'promo-banner-image';

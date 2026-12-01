@@ -312,17 +312,11 @@
   font-weight: 700;
 }
 
-.columns .columns-trending-rating {
+.columns .columns-trending-brand {
   margin: 0;
-  color: var(--color-warning);
-  font-size: 0.75rem;
-  line-height: 1.3;
-}
-
-.columns .columns-trending-original-price {
   color: var(--color-muted, #667085);
   font-size: 0.75rem;
-  font-weight: 400;
+  line-height: 1.3;
 }
 
 .columns .columns-trending-card :is(a, button).columns-trending-add {
@@ -347,16 +341,20 @@
   font-family: inherit;
 }
 
-.columns .columns-trending-action {
-  margin: auto 0 0;
-}
-
 .columns .columns-trending-card .columns-trending-add:hover,
 .columns .columns-trending-card .columns-trending-add:focus-visible {
   border-color: var(--button-background-hover);
   background-color: var(--button-background-hover);
   background-image: linear-gradient(110deg, var(--color-primary-dark), #6038db);
   color: var(--button-color);
+}
+
+.columns .columns-trending-card .columns-trending-add:disabled {
+  border-color: var(--color-border, #eaecf0);
+  background: var(--color-background-secondary);
+  background-image: none;
+  color: var(--color-muted, #667085);
+  cursor: not-allowed;
 }
 
 .columns .columns-trending-card .columns-trending-add:focus-visible,

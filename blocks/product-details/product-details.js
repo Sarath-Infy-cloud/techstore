@@ -1,12 +1,10 @@
 import {
   addToCart,
   addToWishlist,
-  formatPrice,
-  getDataSource,
-  getProductById,
   isWishlisted,
   readBlockConfig,
 } from '../../scripts/product-data.js';
+import { formatProductPrice, getProductByPath } from '../../scripts/product-service.js';
 import createResponsivePicture from '../../scripts/optimized-image.js';
 
 function createElement(tag, className, text) {
@@ -48,10 +46,17 @@ function renderProduct(block, product, config) {
     });
     picture.querySelector('img').classList.add('product-details-main-image');
     mainImageWrap.append(picture);
+  } else {
+    mainImageWrap.append(createElement(
+      'p',
+      'product-details-image-unavailable',
+      'Image unavailable',
+    ));
   }
   const thumbnails = createElement('div', 'product-details-thumbnails');
   thumbnails.setAttribute('role', 'group');
   thumbnails.setAttribute('aria-label', 'Choose product image');
+  thumbnails.hidden = !imageUrls.length;
   imageUrls.forEach((url, index) => {
     const button = createButton('', 'image', 'product-details-thumbnail');
     button.dataset.image = url;
@@ -73,16 +78,21 @@ function renderProduct(block, product, config) {
   const category = createElement('p', 'product-details-category', product.category);
   const title = createElement('h1', 'product-details-title', product.name);
   title.id = 'product-details-title';
+  const brand = createElement(
+    'p',
+    'product-details-brand',
+    product.brand || 'Brand unavailable',
+  );
   const rating = createElement('p', 'product-details-rating', `★ ${product.rating.toFixed(1)} / 5`);
+  rating.hidden = !product.rating;
   rating.setAttribute('aria-label', `Rated ${product.rating.toFixed(1)} out of 5`);
   const reviewsCount = createElement('span', 'product-details-review-count', `(${product.reviews.length} reviews)`);
   rating.append(' ', reviewsCount);
   const price = createElement('div', 'product-details-price');
-  price.append(createElement('strong', 'product-details-sale-price', formatPrice(product.discountedPrice)));
-  if (product.originalPrice > product.discountedPrice) {
-    price.append(createElement('del', 'product-details-original-price', formatPrice(product.originalPrice)));
-    price.append(createElement('span', 'product-details-discount', `${product.discount}% off`));
-  }
+  const priceText = product.price === null || !product.currency
+    ? 'Price unavailable'
+    : formatProductPrice(product.price, product.currency);
+  price.append(createElement('strong', 'product-details-sale-price', priceText));
 
   const availabilityText = product.availability || (
     product.stock === null ? 'Availability information unavailable' : 'In stock'
@@ -91,6 +101,8 @@ function renderProduct(block, product, config) {
   if (/out of stock/i.test(availabilityText)) availability.classList.add('is-unavailable');
   const highlightHeading = createElement('h2', 'product-details-highlights-heading', 'Highlights');
   const highlightList = createElement('ul', 'product-details-highlights');
+  highlightHeading.hidden = !product.highlights.length;
+  highlightList.hidden = !product.highlights.length;
   product.highlights.forEach((highlight) => highlightList.append(createElement('li', '', highlight)));
 
   const purchase = createElement('div', 'product-details-purchase');
@@ -111,6 +123,7 @@ function renderProduct(block, product, config) {
   const addLabel = config['add to cart label'] || 'Add to Cart';
   const addButton = createButton(addLabel, 'add-cart', 'product-details-add');
   addButton.dataset.productId = product.id;
+  addButton.disabled = product.price === null || !product.currency;
   const wishlist = createButton('Add to Wishlist', 'wishlist', 'product-details-wishlist');
   wishlist.dataset.productId = product.id;
   try {
@@ -121,6 +134,7 @@ function renderProduct(block, product, config) {
   purchase.append(quantityControl, addButton, wishlist);
   information.append(
     category,
+    brand,
     title,
     rating,
     price,
@@ -188,32 +202,35 @@ function renderProduct(block, product, config) {
 
 export default async function decorate(block) {
   const config = readBlockConfig(block);
-  const source = getDataSource(config);
   const message = createElement('p', 'product-details-message');
   message.hidden = true;
   message.setAttribute('role', 'status');
   block.replaceChildren(message);
 
-  const productId = new URLSearchParams(window.location.search).get('id');
-  if (!productId) {
-    showMessage(block, 'Product not found. The product ID is missing from this page URL.', true);
-    return;
-  }
-
   let product;
   try {
-    product = await getProductById(productId, source);
+    const params = new URLSearchParams(window.location.search);
+    const productPath = params.get('path') || params.get('productPath') || params.get('id')
+      || window.location.pathname;
+    product = await getProductByPath(productPath);
   } catch (error) {
     showMessage(block, error.message || 'Product details could not be loaded.', true);
     return;
   }
   if (!product) {
-    showMessage(block, 'Product not found. Check the product ID and try again.', true);
+    showMessage(block, 'Product not found in the published product indexes.', true);
     return;
   }
 
   renderProduct(block, product, config);
   block.append(message);
+  if (product.metadataUnavailable) {
+    showMessage(
+      block,
+      'Some product details are unavailable. Check this page metadata and reindex its category.',
+      true,
+    );
+  }
 
   block.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-action]');

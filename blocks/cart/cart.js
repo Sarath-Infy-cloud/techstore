@@ -3,12 +3,11 @@ import {
   DEFAULT_SHIPPING_FEE,
   formatPrice,
   getCart,
-  getDataSource,
-  getProducts,
   readBlockConfig,
   removeFromCart,
   updateCartQuantity,
 } from '../../scripts/product-data.js';
+import { getProductByPath } from '../../scripts/product-service.js';
 import createResponsivePicture from '../../scripts/optimized-image.js';
 
 function createElement(tag, className, text) {
@@ -55,10 +54,13 @@ function createCartItem(item, product, config) {
 
   const detail = createElement('div', 'cart-item-details');
   const name = createElement('a', 'cart-item-name', product.name || item.id);
-  name.href = `/product?id=${encodeURIComponent(item.id)}`;
+  name.href = product.path || `/product?id=${encodeURIComponent(item.id)}`;
   const category = createElement('p', 'cart-item-category', product.category);
-  const price = product.discountedPrice || product.originalPrice;
-  const unitPrice = createElement('p', 'cart-item-price', `${formatPrice(price)} each`);
+  const { price, currency } = product;
+  const unitPriceText = price === null || !currency
+    ? 'Price unavailable'
+    : `${formatPrice(price, currency)} each`;
+  const unitPrice = createElement('p', 'cart-item-price', unitPriceText);
 
   const controls = createElement('div', 'cart-item-controls');
   const quantityLabel = createElement('label', 'cart-quantity-label', 'Quantity');
@@ -79,8 +81,11 @@ function createCartItem(item, product, config) {
   const remove = createButton(config['remove button'] || 'Remove', 'remove', 'cart-remove');
   controls.append(quantityControl, remove);
 
-  const lineTotal = createElement('p', 'cart-item-total', formatPrice(price * item.quantity));
-  lineTotal.setAttribute('aria-label', `Line total ${formatPrice(price * item.quantity)}`);
+  const lineTotalText = price === null || !currency
+    ? 'Price unavailable'
+    : formatPrice(price * item.quantity, currency);
+  const lineTotal = createElement('p', 'cart-item-total', lineTotalText);
+  lineTotal.setAttribute('aria-label', `Line total ${lineTotalText}`);
   detail.append(name, category, unitPrice, controls);
   row.append(...[picture, detail, lineTotal].filter(Boolean));
   return row;
@@ -93,8 +98,6 @@ export default async function decorate(block) {
     DEFAULT_FREE_SHIPPING_THRESHOLD,
   );
   const shippingFee = parseAmount(config['shipping fee'], DEFAULT_SHIPPING_FEE);
-  const source = getDataSource(config);
-
   const layout = createElement('div', 'cart-layout');
   const title = createElement('h1', 'cart-heading', config.heading || 'Your Cart');
   const itemsSection = createElement('section', 'cart-items-section');
@@ -189,23 +192,46 @@ export default async function decorate(block) {
     summary.hidden = isEmpty;
     if (isEmpty) return;
 
+    const currencies = new Set(activeItems.map(({ product }) => product.currency).filter(Boolean));
+    const hasUnavailablePricing = activeItems.some(({ product }) => (
+      product.price === null || !product.currency
+    ));
+    const canCheckout = !hasUnavailablePricing && currencies.size === 1;
+    checkout.disabled = !canCheckout;
+    if (!canCheckout) {
+      subtotalRow.querySelector('strong').textContent = 'Unavailable';
+      shippingRow.querySelector('strong').textContent = 'Unavailable';
+      totalRow.querySelector('strong').textContent = 'Unavailable';
+      shippingMessage.textContent = currencies.size > 1
+        ? 'Products in different currencies cannot be checked out together.'
+        : 'Product price or currency is missing from the index. Update metadata and reindex before checkout.';
+      showMessage(block, shippingMessage.textContent, true);
+      return;
+    }
+
+    const [{ product: { currency } }] = activeItems;
     const subtotal = activeItems.reduce(({ total }, { item, product }) => (
-      { total: total + (product.discountedPrice || product.originalPrice) * item.quantity }
+      { total: total + product.price * item.quantity }
     ), { total: 0 }).total;
     const shipping = subtotal >= freeShippingThreshold ? 0 : shippingFee;
-    subtotalRow.querySelector('strong').textContent = formatPrice(subtotal);
+    subtotalRow.querySelector('strong').textContent = formatPrice(subtotal, currency);
     shippingRow.querySelector('strong').textContent = shipping === 0
       ? config['free shipping label'] || 'Free'
-      : formatPrice(shipping);
-    totalRow.querySelector('strong').textContent = formatPrice(subtotal + shipping);
+      : formatPrice(shipping, currency);
+    totalRow.querySelector('strong').textContent = formatPrice(subtotal + shipping, currency);
     shippingMessage.textContent = shipping === 0
       ? 'You qualify for free shipping.'
-      : `Free shipping on orders of ${formatPrice(freeShippingThreshold)} or more.`;
+      : `Free shipping on orders of ${formatPrice(freeShippingThreshold, currency)} or more.`;
+    showMessage(block, '');
   };
 
   try {
-    const products = await getProducts(source);
-    latestProducts = new Map(products.map((product) => [product.id, product]));
+    const cartItems = getCart();
+    const productEntries = await Promise.all(cartItems.map(async (item) => {
+      const product = await getProductByPath(item.id);
+      return [item.id, product || item.product];
+    }));
+    latestProducts = new Map(productEntries);
     render();
   } catch (error) {
     showMessage(block, error.message || 'Cart product details could not be loaded.', true);
@@ -219,7 +245,6 @@ export default async function decorate(block) {
     const id = row?.dataset.productId;
     if (button.dataset.action === 'checkout') {
       const checkoutUrl = new URL('/check-out', window.location.origin);
-      checkoutUrl.searchParams.set('dataSource', source);
       checkoutUrl.searchParams.set('freeShippingThreshold', String(freeShippingThreshold));
       checkoutUrl.searchParams.set('shippingFee', String(shippingFee));
       window.location.assign(checkoutUrl.href);
