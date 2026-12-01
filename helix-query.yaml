@@ -20,10 +20,10 @@ indices:
         select: head > meta[property="og:image"]
         value: attribute(el, 'content')
       price:
-        select: head > meta[name="price"], head > meta[property="product:price"]
+        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
         value: attribute(el, 'content')
       currency:
-        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
         value: attribute(el, 'content')
       brand:
         select: head > meta[name="brand"], head > meta[property="product:brand"]
@@ -50,10 +50,10 @@ indices:
         select: head > meta[property="og:image"]
         value: attribute(el, 'content')
       price:
-        select: head > meta[name="price"], head > meta[property="product:price"]
+        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
         value: attribute(el, 'content')
       currency:
-        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
         value: attribute(el, 'content')
       brand:
         select: head > meta[name="brand"], head > meta[property="product:brand"]
@@ -80,10 +80,10 @@ indices:
         select: head > meta[property="og:image"]
         value: attribute(el, 'content')
       price:
-        select: head > meta[name="price"], head > meta[property="product:price"]
+        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
         value: attribute(el, 'content')
       currency:
-        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
         value: attribute(el, 'content')
       brand:
         select: head > meta[name="brand"], head > meta[property="product:brand"]
@@ -110,10 +110,10 @@ indices:
         select: head > meta[property="og:image"]
         value: attribute(el, 'content')
       price:
-        select: head > meta[name="price"], head > meta[property="product:price"]
+        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
         value: attribute(el, 'content')
       currency:
-        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
         value: attribute(el, 'content')
       brand:
         select: head > meta[name="brand"], head > meta[property="product:brand"]
@@ -140,10 +140,10 @@ indices:
         select: head > meta[property="og:image"]
         value: attribute(el, 'content')
       price:
-        select: head > meta[name="price"], head > meta[property="product:price"]
+        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
         value: attribute(el, 'content')
       currency:
-        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
         value: attribute(el, 'content')
       brand:
         select: head > meta[name="brand"], head > meta[property="product:brand"]
