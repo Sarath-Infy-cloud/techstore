@@ -1,153 +1,24 @@
-version: 1
-
 indices:
-
-  headphones:
+  english: &default
     include:
-      - '/products/headphones/**'
-    target: /headphones-index.json
+      - /products/**
+    exclude:
+      - /products/snippets/**
+    target: /query-index.json
     properties:
-      path:
-        select: none
-        value: path
+      author:
+        select: head > meta[name="author"]
+        value: |
+          attribute(el, 'content')
       title:
-        select: head > meta[property="og:title"]
-        value: attribute(el, 'content')
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, 'content')
-      image:
-        select: head > meta[property="og:image"]
-        value: attribute(el, 'content')
-      price:
-        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
-        value: attribute(el, 'content')
-      currency:
-        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
-        value: attribute(el, 'content')
-      brand:
-        select: head > meta[name="brand"], head > meta[property="product:brand"]
-        value: attribute(el, 'content')
-      category:
-        select: head > meta[name="category"], head > meta[property="product:category"]
-        value: attribute(el, 'content')
-
-  laptops:
+        select: main h1:first-of-type
+        value: |
+          textContent(el)
+  french:
+    <<: *default
     include:
-      - '/products/laptops/**'
-    target: /laptops-index.json
-    properties:
-      path:
-        select: none
-        value: path
-      title:
-        select: head > meta[property="og:title"]
-        value: attribute(el, 'content')
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, 'content')
-      image:
-        select: head > meta[property="og:image"]
-        value: attribute(el, 'content')
-      price:
-        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
-        value: attribute(el, 'content')
-      currency:
-        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
-        value: attribute(el, 'content')
-      brand:
-        select: head > meta[name="brand"], head > meta[property="product:brand"]
-        value: attribute(el, 'content')
-      category:
-        select: head > meta[name="category"], head > meta[property="product:category"]
-        value: attribute(el, 'content')
-
-  smartphones:
-    include:
-      - '/products/smartphones/**'
-    target: /smartphones-index.json
-    properties:
-      path:
-        select: none
-        value: path
-      title:
-        select: head > meta[property="og:title"]
-        value: attribute(el, 'content')
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, 'content')
-      image:
-        select: head > meta[property="og:image"]
-        value: attribute(el, 'content')
-      price:
-        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
-        value: attribute(el, 'content')
-      currency:
-        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
-        value: attribute(el, 'content')
-      brand:
-        select: head > meta[name="brand"], head > meta[property="product:brand"]
-        value: attribute(el, 'content')
-      category:
-        select: head > meta[name="category"], head > meta[property="product:category"]
-        value: attribute(el, 'content')
-
-  wearables:
-    include:
-      - '/products/wearables/**'
-    target: /wearables-index.json
-    properties:
-      path:
-        select: none
-        value: path
-      title:
-        select: head > meta[property="og:title"]
-        value: attribute(el, 'content')
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, 'content')
-      image:
-        select: head > meta[property="og:image"]
-        value: attribute(el, 'content')
-      price:
-        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
-        value: attribute(el, 'content')
-      currency:
-        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
-        value: attribute(el, 'content')
-      brand:
-        select: head > meta[name="brand"], head > meta[property="product:brand"]
-        value: attribute(el, 'content')
-      category:
-        select: head > meta[name="category"], head > meta[property="product:category"]
-        value: attribute(el, 'content')
-
-  accessories:
-    include:
-      - '/products/accessories/**'
-    target: /accessories-index.json
-    properties:
-      path:
-        select: none
-        value: path
-      title:
-        select: head > meta[property="og:title"]
-        value: attribute(el, 'content')
-      description:
-        select: head > meta[name="description"]
-        value: attribute(el, 'content')
-      image:
-        select: head > meta[property="og:image"]
-        value: attribute(el, 'content')
-      price:
-        select: head > meta[property="product:price:amount"], head > meta[name="price"], head > meta[property="product:price"]
-        value: attribute(el, 'content')
-      currency:
-        select: head > meta[property="product:price:currency"], head > meta[name="currency"], head > meta[property="product:currency"]
-        value: attribute(el, 'content')
-      brand:
-        select: head > meta[name="brand"], head > meta[property="product:brand"]
-        value: attribute(el, 'content')
-      category:
-        select: head > meta[name="category"], head > meta[property="product:category"]
-        value: attribute(el, 'content')
+      - /fr/**
+    exclude:
+      - /fr/snippets/**
+    target: /fr/query-index.json
+ 
