@@ -7,6 +7,9 @@ indices:
       - '/products/headphones/**'
     target: /headphones-index.json
     properties:
+      path:
+        select: none
+        value: path
       title:
         select: head > meta[property="og:title"]
         value: attribute(el, 'content')
@@ -15,6 +18,18 @@ indices:
         value: attribute(el, 'content')
       image:
         select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
+      price:
+        select: head > meta[name="price"], head > meta[property="product:price"]
+        value: attribute(el, 'content')
+      currency:
+        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        value: attribute(el, 'content')
+      brand:
+        select: head > meta[name="brand"], head > meta[property="product:brand"]
+        value: attribute(el, 'content')
+      category:
+        select: head > meta[name="category"], head > meta[property="product:category"]
         value: attribute(el, 'content')
 
   laptops:
@@ -22,6 +37,9 @@ indices:
       - '/products/laptops/**'
     target: /laptops-index.json
     properties:
+      path:
+        select: none
+        value: path
       title:
         select: head > meta[property="og:title"]
         value: attribute(el, 'content')
@@ -30,6 +48,18 @@ indices:
         value: attribute(el, 'content')
       image:
         select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
+      price:
+        select: head > meta[name="price"], head > meta[property="product:price"]
+        value: attribute(el, 'content')
+      currency:
+        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        value: attribute(el, 'content')
+      brand:
+        select: head > meta[name="brand"], head > meta[property="product:brand"]
+        value: attribute(el, 'content')
+      category:
+        select: head > meta[name="category"], head > meta[property="product:category"]
         value: attribute(el, 'content')
 
   smartphones:
@@ -37,6 +67,9 @@ indices:
       - '/products/smartphones/**'
     target: /smartphones-index.json
     properties:
+      path:
+        select: none
+        value: path
       title:
         select: head > meta[property="og:title"]
         value: attribute(el, 'content')
@@ -45,6 +78,18 @@ indices:
         value: attribute(el, 'content')
       image:
         select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
+      price:
+        select: head > meta[name="price"], head > meta[property="product:price"]
+        value: attribute(el, 'content')
+      currency:
+        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        value: attribute(el, 'content')
+      brand:
+        select: head > meta[name="brand"], head > meta[property="product:brand"]
+        value: attribute(el, 'content')
+      category:
+        select: head > meta[name="category"], head > meta[property="product:category"]
         value: attribute(el, 'content')
 
   wearables:
@@ -52,6 +97,9 @@ indices:
       - '/products/wearables/**'
     target: /wearables-index.json
     properties:
+      path:
+        select: none
+        value: path
       title:
         select: head > meta[property="og:title"]
         value: attribute(el, 'content')
@@ -60,6 +108,18 @@ indices:
         value: attribute(el, 'content')
       image:
         select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
+      price:
+        select: head > meta[name="price"], head > meta[property="product:price"]
+        value: attribute(el, 'content')
+      currency:
+        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        value: attribute(el, 'content')
+      brand:
+        select: head > meta[name="brand"], head > meta[property="product:brand"]
+        value: attribute(el, 'content')
+      category:
+        select: head > meta[name="category"], head > meta[property="product:category"]
         value: attribute(el, 'content')
 
   accessories:
@@ -67,6 +127,9 @@ indices:
       - '/products/accessories/**'
     target: /accessories-index.json
     properties:
+      path:
+        select: none
+        value: path
       title:
         select: head > meta[property="og:title"]
         value: attribute(el, 'content')
@@ -75,4 +138,16 @@ indices:
         value: attribute(el, 'content')
       image:
         select: head > meta[property="og:image"]
+        value: attribute(el, 'content')
+      price:
+        select: head > meta[name="price"], head > meta[property="product:price"]
+        value: attribute(el, 'content')
+      currency:
+        select: head > meta[name="currency"], head > meta[property="product:currency"]
+        value: attribute(el, 'content')
+      brand:
+        select: head > meta[name="brand"], head > meta[property="product:brand"]
+        value: attribute(el, 'content')
+      category:
+        select: head > meta[name="category"], head > meta[property="product:category"]
         value: attribute(el, 'content')
